@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "472236227926",
+    "project_id": "melvin-edward-as",
+    "storage_bucket": "melvin-edward-as.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:472236227926:android:567d384675b5b46d912af7",
+        "android_client_info": {
+          "package_name": "com.example.firebase_pratikum5"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD4PDvzl78HZrqI6fIkmiAELnowXimWlAQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
