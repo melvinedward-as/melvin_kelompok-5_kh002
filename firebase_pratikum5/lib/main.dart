@@ -36,14 +36,16 @@ class StokBarangPage extends StatefulWidget {
 class _StokBarangPageState extends State<StokBarangPage> {
   final _formKey = GlobalKey<FormState>();
 
+  // 5 Controller untuk 5 TextFormField
   final TextEditingController _namaController = TextEditingController();
+  final TextEditingController _tglMasukController = TextEditingController();
+  final TextEditingController _tglKeluarController = TextEditingController();
   final TextEditingController _kodeController = TextEditingController();
   final TextEditingController _stokController = TextEditingController();
 
   bool _isLoading = false;
 
   Future<void> _simpanBarang() async {
-    // Validasi input
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -53,14 +55,18 @@ class _StokBarangPageState extends State<StokBarangPage> {
     });
 
     try {
-      // Ambil data dari input pengguna & konversi String ke int
+      // Ambil data dan konversi Kode Barang & Jumlah Stok menjadi int
       final String namaBarang = _namaController.text.trim();
+      final String tglMasuk = _tglMasukController.text.trim();
+      final String tglKeluar = _tglKeluarController.text.trim();
       final int kodeBarang = int.parse(_kodeController.text.trim());
       final int jumlahStok = int.parse(_stokController.text.trim());
 
-      // Simpan ke collection 'stok_barang' di Cloud Firestore
+      // Simpan ke Firestore dengan struktur yang diminta
       await FirebaseFirestore.instance.collection('stok_barang').add({
         'nama_barang': namaBarang,
+        'tanggal_masuk': tglMasuk,
+        'tanggal_keluar': tglKeluar,
         'kode_barang': kodeBarang,
         'jumlah_stok': jumlahStok,
         'waktu': FieldValue.serverTimestamp(),
@@ -78,6 +84,8 @@ class _StokBarangPageState extends State<StokBarangPage> {
 
       // Kosongkan kembali seluruh field input
       _namaController.clear();
+      _tglMasukController.clear();
+      _tglKeluarController.clear();
       _kodeController.clear();
       _stokController.clear();
       _formKey.currentState!.reset();
@@ -103,6 +111,8 @@ class _StokBarangPageState extends State<StokBarangPage> {
   @override
   void dispose() {
     _namaController.dispose();
+    _tglMasukController.dispose();
+    _tglKeluarController.dispose();
     _kodeController.dispose();
     _stokController.dispose();
     super.dispose();
@@ -122,51 +132,94 @@ class _StokBarangPageState extends State<StokBarangPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 1. Field Nama Barang (Teks)
+              // 1. Nama Barang (Inisial Nama Depan: M / Melvin)
               TextFormField(
                 controller: _namaController,
                 decoration: const InputDecoration(
                   labelText: 'Nama Barang',
-                  hintText: 'Masukkan nama barang',
+                  hintText: 'Contoh: Meja (Inisial M)',
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Nama Barang wajib diisi';
                   }
+                  // Validasi opsional: pastikan berawalan huruf M (inisial nama depan Melvin)
+                  if (!value.trim().toLowerCase().startsWith('m')) {
+                    return 'Nama Barang harus berawalan huruf M (Inisial Nama Depan)';
+                  }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
 
-              // 2. Field Kode Barang (Integer & Keyboard Numerik)
+              // 2. Tanggal Masuk Barang
+              TextFormField(
+                controller: _tglMasukController,
+                decoration: const InputDecoration(
+                  labelText: 'Tanggal Masuk Barang',
+                  hintText: 'Contoh: 2026-06-01',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Tanggal Masuk Barang wajib diisi';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 3. Tanggal Keluar Barang
+              TextFormField(
+                controller: _tglKeluarController,
+                decoration: const InputDecoration(
+                  labelText: 'Tanggal Keluar Barang',
+                  hintText: 'Contoh: 2026-06-10',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Tanggal Keluar Barang wajib diisi';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 4. Kode Barang (Min 6 angka, 2 angka terakhir NIM = 24, NIM Genap -> Bilangan Bulat)
               TextFormField(
                 controller: _kodeController,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
                   labelText: 'Kode Barang',
-                  hintText: 'Masukkan kode barang (angka bulat)',
+                  hintText: 'Minimal 6 digit angka (NIM Genap: Bilangan Bulat)',
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Kode Barang wajib diisi';
                   }
-                  if (int.tryParse(value.trim()) == null) {
-                    return 'Kode Barang harus berupa bilangan bulat';
+                  final trimmed = value.trim();
+                  // Validasi minimal 6 angka & berupa integer (karena NIM 24 genap)
+                  if (int.tryParse(trimmed) == null) {
+                    return 'Kode Barang harus berupa bilangan bulat (integer)';
+                  }
+                  if (trimmed.length < 6) {
+                    return 'Kode Barang minimal harus 6 angka';
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
 
-              // 3. Field Jumlah Stok (Integer & Keyboard Numerik)
+              // 5. Jumlah Stok (Angka bulat, tidak boleh negatif)
               TextFormField(
                 controller: _stokController,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
                   labelText: 'Jumlah Stok',
-                  hintText: 'Masukkan jumlah stok',
+                  hintText: 'Masukkan jumlah stok (>= 0)',
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
